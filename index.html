@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>NurseFlow</title
+   
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #FAF7F0;
+      color: #201818;
+      font: 16px system-ui;
+      display: flex;
+      flex-direction: row;
+      min-height: 100vh;
+    }
+    header {
+    background: #1a4e5b;
+    color: white;
+    padding: 24px;
+    width: 220px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    overflow-y: auto;
+}
+    main {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin-left: 220px;
+    padding: 24px;
+}
+    }
+    section {
+      background: #FFFFFF;
+      border: 1px solid #D6DFE5;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 16px 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    h1,
+    h2 {
+      margin: 0 0 14px;
+    }
+    small {
+      color: #57717b;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      border: 1px solid #c7d5db;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    button {
+      background: #176b70;
+      color: white;
+      cursor: pointer;
+      border: 0;
+    }
+    button.secondary {
+      background: #536b75;
+    }
+    input,
+    select,
+    textarea {
+      max-width: 100%;
+      background: white;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: #e7f4f3;
+      padding: 16px;
+      border-radius: 12px;
+    }
+    .stat b {
+      display: block;
+      font-size: 30px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid #e4ebee;
+      white-space: nowrap;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    .warn {
+      color: #a33a20;
+      font-weight: bold;
+    }
+    textarea {
+      width: 100%;
+      min-height: 100px;
+    }
+    li {
+      margin: 10px 0;
+    }
+    footer {
+      display: none;
+      padding: 20px;
+      text-align: center;
+      color: #57717b;
+    }
+    nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    padding: 12px 16px;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+nav a:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+    }
+    .line {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    /* 頁面切換控制 */
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+/* 目前選取的導覽項目 */
+
+nav a.active {
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: bold;
+}
+  </style>
+  <header>
+    <h1>NurseFlow</h1>
+    智慧護理照護與交班管理系統 · 教學模擬版
+    <nav>
+  <a href="#dashboard" data-target="dashboard" class="active">
+    Dashboard
+  </a>
+  <a href="#care" data-target="care">
+    Nursing Care
+  </a>
+  <a href="#monitor" data-target="monitor">
+    Monitor
+  </a>
+  <a href="#reports" data-target="reports">
+    Analytics & Reports
+  </a>
+    </nav>
+  </header>
+  <main>
+    <p>僅供教學，請勿輸入真實病人資料。異常標示為示範規則，不構成臨床決策。</p>
+    <section id="overview" class="page active" data-page="dashboard">
+      <h2>工作總覽</h2>
+      <div class="grid">
+        <div class="stat">病人數<b id="count"></b></div>
+        <div class="stat">最新紀錄有提示的病人<b id="alerts"></b></div>
+        <div class="stat">未完成工作<b id="pending"></b></div>
+      </div>
+    </section>
+    <section id="patients" class="page active" data-page="dashboard">
+      <h2>病人管理</h2>
+      <form id="patientForm" class="grid">
+        <label>床號<input name="bed" required maxlength="20" /></label
+        ><label>模擬姓名<input name="name" required maxlength="30" /></label
+        ><label>診斷<input name="diagnosis" required /></label
+        ><label>病史／過敏史<input name="history" /></label
+        ><label
+          >注意事項<textarea
+            name="precautions"
+            placeholder="例如：跌倒風險、管路注意事項"
+          ></textarea></label
+        ><label
+          >用藥<textarea
+            name="medications"
+            placeholder="每行一項：藥名、劑量、途徑、頻次（依醫囑）"
+          ></textarea></label
+        ><button>新增模擬病人</button>
+      </form>
+      <p>
+        目前照護對象：
+        <select id="patientSelect"></select>
+      </p>
+      <div id="detail"></div>
+      <form id="editPatient" style="margin-top: 16px">
+        <h3>個別病人照護資訊</h3>
+        <div class="grid">
+          <label>診斷<textarea name="diagnosis" required></textarea></label
+          ><label>注意事項<textarea name="precautions"></textarea></label
+          ><label
+            >用藥紀錄<textarea
+              name="medications"
+              placeholder="每行一項：藥名、劑量、途徑、頻次（依醫囑）"
+            ></textarea>
+          </label>
+        </div>
+        <p><button>儲存病人照護資訊</button></p>
+        <small id="editStatus" role="status"></small>
+      </form>
+    </section>
+    <section id="vitals" class="page" data-page="monitor">
+      <h2>生命徵象</h2>
+      <form id="vitalForm">
+        <div class="grid">
+          <label
+            >收縮壓 mmHg<input
+              name="sys"
+              type="number"
+              min="30"
+              max="300"
+              required /></label
+          ><label
+            >舒張壓 mmHg<input
+              name="dia"
+              type="number"
+              min="10"
+              max="200"
+              required /></label
+          ><label
+            >心率 bpm<input
+              name="hr"
+              type="number"
+              min="1"
+              max="300"
+              required /></label
+          ><label
+            >呼吸 次/min<input
+              name="rr"
+              type="number"
+              min="1"
+              max="100"
+              required /></label
+          ><label
+            >體溫 °C<input
+              name="bt"
+              type="number"
+              step="0.1"
+              min="25"
+              max="45"
+              required /></label
+          ><label
+            >SpO₂ %<input name="spo" type="number" min="0" max="100" required
+          /></label>
+        </div>
+        <p><button>儲存生命徵象</button></p>
+      </form>
+      <small
+        >示範提示：SBP &lt;90 或 ≥140、DBP &lt;60 或 ≥90、HR &lt;60 或
+        &gt;100、RR &lt;12 或 &gt;20、BT &lt;36 或 ≥38、SpO₂
+        &lt;94。實際目標依個案與醫囑調整。</small
+      >
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th>
+              <th>BP</th>
+              <th>HR</th>
+              <th>RR</th>
+              <th>BT</th>
+              <th>SpO₂</th>
+              <th>提示</th>
+            </tr>
+          </thead>
+          <tbody id="records"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="tasks" class="page" data-page="care"></section>
+      <h2>護理待辦</h2>
+      <form id="taskForm" class="line">
+        <input name="task" required placeholder="例：重新評估疼痛" /><button>
+          新增工作
+        </button>
+      </form>
+      <ul id="taskList"></ul>
+    </section>
+    <section id="handover">
+      <section id="handover" class="page" data-page="reports"></section>
+      <label
+        >護理評估補充<textarea
+          id="note"
+          placeholder="輸入模擬病人的觀察與評估"
+        ></textarea></label
+      ><label
+        >後續照護建議<textarea
+          id="recommend"
+          placeholder="輸入需交班的照護事項"
+        ></textarea>
+      </label>
+      <p><button id="generate">產生交班草稿</button></p>
+      <textarea id="output" readonly></textarea
+      ><small>規則式文字整合，非 AI 臨床判讀；交班前須人工確認。</small>
+    </section>
+    <button class="secondary" id="reset">重設示範資料</button>
+  </main>
+  <footer>NurseFlow · Individual Term Report</footer>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const seed = () => [
+      {
+        id: "demo1",
+        bed: "701-A",
+        name: "模擬個案 A",
+        diagnosis: "肺炎",
+        history: "模擬：無已知藥物過敏",
+        precautions: "教學示例：觀察呼吸狀況",
+        medications: "尚未登錄（依模擬醫囑填寫）",
+        vitals: [
+          {
+            time: "示範紀錄",
+            sys: 108,
+            dia: 68,
+            hr: 88,
+            rr: 18,
+            bt: 37,
+            spo: 96,
+          },
+        ],
+        tasks: [{ text: "評估呼吸狀況", done: false }],
+      },
+      {
+        id: "demo2",
+        bed: "702-B",
+        name: "模擬個案 B",
+        diagnosis: "肺癌",
+        history: "模擬：高血壓病史",
+        precautions: "教學示例：記錄血氧變化",
+        medications: "尚未登錄（依模擬醫囑填寫）",
+        vitals: [
+          {
+            time: "示範紀錄",
+            sys: 100,
+            dia: 65,
+            hr: 105,
+            rr: 24,
+            bt: 37.2,
+            spo: 92,
+          },
+        ],
+        tasks: [{ text: "確認交班事項", done: false }],
+      },
+    ];
+    let data;
+    try {
+      data = JSON.parse(localStorage.getItem("nurseflow-v1")) || seed();
+    } catch {
+      data = seed();
+    }
+    let selected = data[0].id;
+    const current = () => data.find((p) => p.id === selected);
+    function flags(v) {
+      if (!v) return [];
+      return [
+        v.sys < 90 || v.sys >= 140 || v.dia < 60 || v.dia >= 90 ? "BP" : "",
+        v.hr < 60 || v.hr > 100 ? "HR" : "",
+        v.rr < 12 || v.rr > 20 ? "RR" : "",
+        v.bt < 36 || v.bt >= 38 ? "BT" : "",
+        v.spo < 94 ? "SpO₂" : "",
+      ].filter(Boolean);
+    }
+    function save() {
+      try {
+        localStorage.setItem("nurseflow-v1", JSON.stringify(data));
+      } catch {
+        alert("瀏覽器未允許本機儲存，本次操作仍可使用。");
+      }
+      render();
+    }
+    function node(tag, text) {
+      let e = document.createElement(tag);
+      e.textContent = text;
+      return e;
+    }
+    function render() {
+      let p = current();
+      $("count").textContent = data.length;
+      $("alerts").textContent = data.filter(
+        (p) => flags(p.vitals[0]).length,
+      ).length;
+      $("pending").textContent = data.reduce(
+        (n, p) => n + p.tasks.filter((t) => !t.done).length,
+        0,
+      );
+      $("patientSelect").replaceChildren(
+        ...data.map((p) => {
+          let o = node("option", p.bed + " " + p.name);
+          o.value = p.id;
+          return o;
+        }),
+      );
+      $("patientSelect").value = selected;
+      $("detail").textContent = p.diagnosis + " ｜ " + (p.history || "未填寫");
+      $("records").replaceChildren(
+        ...p.vitals.map((v) => {
+          let tr = node("tr", "");
+          [
+            v.time,
+            v.sys + "/" + v.dia,
+            v.hr,
+            v.rr,
+            v.bt,
+            v.spo + "%",
+            flags(v).join("、") || "無提示",
+          ].forEach((x, i) => {
+            let td = node("td", x);
+            if (i === 6 && flags(v).length) td.className = "warn";
+            tr.append(td);
+          });
+          return tr;
+        }),
+      );
+      $("taskList").replaceChildren(
+        ...p.tasks.map((t) => {
+          let li = node("li", ""),
+            cb = node("input", "");
+          cb.type = "checkbox";
+          cb.checked = t.done;
+          cb.onchange = () => {
+            t.done = cb.checked;
+            save();
+          };
+          li.append(cb, document.createTextNode(" " + t.text));
+          return li;
+        }),
+      );
+    }
+    function loadPatientFields() {
+      const p = current();
+      for (const k of ["diagnosis", "precautions", "medications"])
+        $("editPatient").elements[k].value = p[k] || "";
+      $("editStatus").textContent = "";
+    }
+    $("editPatient").onsubmit = (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(e.target));
+      Object.assign(current(), v);
+      $("output").value = "";
+      save();
+      $("editStatus").textContent = "已更新目前病人的照護資訊（本機儲存）";
+    };
+    function clearNotes() {
+      $("note").value = "";
+      $("recommend").value = "";
+      $("output").value = "";
+    }
+    $("patientSelect").onchange = (e) => {
+      selected = e.target.value;
+      clearNotes();
+      render();
+      loadPatientFields();
+    };
+    $("patientForm").onsubmit = (e) => {
+      e.preventDefault();
+      let v = Object.fromEntries(new FormData(e.target));
+      if (data.some((p) => p.bed === v.bed.trim())) {
+        alert("床號已存在");
+        return;
+      }
+      let id = Date.now().toString();
+      data.push({ ...v, bed: v.bed.trim(), id, vitals: [], tasks: [] });
+      selected = id;
+      clearNotes();
+      e.target.reset();
+      save();
+      loadPatientFields();
+    };
+    $("vitalForm").onsubmit = (e) => {
+      e.preventDefault();
+      let v = Object.fromEntries(
+        [...new FormData(e.target)].map(([k, x]) => [k, Number(x)]),
+      );
+      if (v.sys <= v.dia) {
+        alert("請確認收縮壓及舒張壓");
+        return;
+      }
+      current().vitals.unshift({
+        ...v,
+        time: new Date().toLocaleString("zh-TW"),
+      });
+      e.target.reset();
+      $("output").value = "";
+      save();
+    };
+    $("taskForm").onsubmit = (e) => {
+      e.preventDefault();
+      current().tasks.push({
+        text: new FormData(e.target).get("task"),
+        done: false,
+      });
+      e.target.reset();
+      save();
+    };
+    $("generate").onclick = () => {
+      let p = current(),
+        v = p.vitals[0];
+      $("output").value =
+        `S — ${p.bed} ${p.name}，診斷：${p.diagnosis}\nB — ${p.history || "未填寫"}\n用藥：${p.medications || "未填寫"}\nA — ${v ? `BP ${v.sys}/${v.dia}, HR ${v.hr}, RR ${v.rr}, BT ${v.bt}, SpO₂ ${v.spo}%；示範提示：${flags(v).join("、") || "無"}` : "尚無生命徵象"}\n${$("note").value}\nR — ${$("recommend").value || "尚未填寫"}\n注意事項：${p.precautions || "未填寫"}\n未完成事項：${
+          p.tasks
+            .filter((t) => !t.done)
+            .map((t) => t.text)
+            .join("、") || "無"
+        }`;
+    };
+    $("reset").onclick = () => {
+      if (confirm("確定清除目前資料並恢復示範？")) {
+        data = seed();
+        selected = data[0].id;
+        clearNotes();
+        save();
+        loadPatientFields();
+      }
+    };
+    render();
+    loadPatientFields();
+  </script>
+  <script>
+  function showPage(pageName) {
+    const pages = document.querySelectorAll(".page");
+
+    pages.forEach(function (page) {
+      page.classList.toggle(
+        "active",
+        page.dataset.page === pageName
+      );
+    });
+
+    const links = document.querySelectorAll("nav a[data-target]");
+
+    links.forEach(function (link) {
+      link.classList.toggle(
+        "active",
+        link.dataset.target === pageName
+      );
+    });
+
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll("nav a[data-target]").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      showPage(link.dataset.target);
+    });
+  });
+
+  showPage("dashboard");
+</script>
+</html>
